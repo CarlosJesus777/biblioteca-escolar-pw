@@ -1,0 +1,24 @@
+# Reglas del Proyecto: Sistema de Gestión de Biblioteca Escolar
+# Lee AGENTS.md y ESTADO_PROYECTO.md antes de modificar cualquier módulo.
+
+## Stack obligatorio
+- Backend: CodeIgniter 4 (PHP 8+, MySQLi/Query Builder) en `backend/`, Dompdf (`\Dompdf\Dompdf`), SimpleXLSXGen (`\Shuchkin\SimpleXLSXGen`).
+- Frontend: Vue.js 3 (`<script setup>`) + Vue Router + Bootstrap 5 + Fetch API (`src/services/api.js`) + DataTables (`DataTableWrapper.vue`) + SweetAlert2 (`src/utils/alerts.js`) + Chart.js (`ChartCard.vue`).
+- Base de datos: MySQL `biblioteca_escolar` (18 tablas, 21 FKs). NO cambiar nombres de tablas/columnas ni borrar `database/*.sql`.
+
+## Comandos en Windows PowerShell
+- NUNCA ejecutes `npm` o `npx` directo (npm.ps1 está bloqueado). Usa SIEMPRE `npm.cmd` y `npx.cmd`.
+- Compilar frontend: `npm.cmd --prefix frontend run build` (deja el build en `backend/public/app`).
+- Probar backend local: `php spark serve` dentro de `backend/`.
+- Verificar sintaxis PHP: `php -l <archivo>`.
+
+## Convenciones obligatorias de código
+1. Todas las respuestas `/api/*` deben usar los helpers de `BaseApiController` con el formato:
+   `{"exito": bool, "mensaje": string, "datos": mixed, "errores": mixed}`.
+2. Todos los mensajes visibles al usuario (errores, validaciones, notificaciones, etiquetas) deben ir en español claro.
+3. Toda operación multi-tabla (`libros`+`libros_autores`, `prestamos`+`detalle_prestamo`+`ejemplares`, `devoluciones`+`ejemplares`+`prestamos`+`multas`+`reservaciones`) debe usar transacciones MySQL (`$db->transBegin()` / `transCommit()` / `transRollback()`).
+4. Nunca devolver el campo `contrasena` en respuestas JSON de `empleados`.
+5. Respetar los permisos de `RoleFilter` (`Administrador`, `Bibliotecario`, `Auxiliar`) y el bloqueo por préstamos vencidos.
+6. En Vue, formatear siempre dinero con `formatMXN()` y fechas con `formatFecha()` de `@/utils/formatters.js`.
+7. Todas las llamadas al backend en Vue deben pasar por `@/services/api.js` (Fetch API + JSON).
+8. Al terminar un módulo, actualiza `ESTADO_PROYECTO.md` marcando sus tareas como completadas.

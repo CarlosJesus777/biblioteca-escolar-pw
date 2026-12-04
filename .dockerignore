@@ -1,0 +1,16 @@
+.git
+frontend/node_modules
+frontend/.env
+frontend/.env.local
+backend/vendor
+backend/.env
+backend/writable/cache/*
+!backend/writable/cache/index.html
+backend/writable/logs/*
+!backend/writable/logs/index.html
+backend/writable/session/*
+!backend/writable/session/index.html
+backend/writable/debugbar/*
+*.log
+.vscode
+.idea

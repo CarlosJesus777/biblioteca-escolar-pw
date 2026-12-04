@@ -1,0 +1,32 @@
+# Dependencias y entornos
+/backend/vendor/
+/backend/.env
+/backend/writable/cache/*
+!/backend/writable/cache/index.html
+/backend/writable/logs/*
+!/backend/writable/logs/index.html
+/backend/writable/session/*
+!/backend/writable/session/index.html
+/backend/writable/uploads/*
+!/backend/writable/uploads/index.html
+/backend/writable/debugbar/*
+!/backend/writable/debugbar/.gitkeep
+
+/frontend/node_modules/
+/frontend/.env
+/frontend/.env.local
+
+# Build de produccion compilado (se genera en Railway o localmente con npm.cmd run build)
+/backend/public/app/*
+!/backend/public/app/.gitkeep
+
+# Uploads de usuario (mantener carpeta)
+/backend/public/uploads/*
+!/backend/public/uploads/.gitkeep
+
+# Sistema e IDE
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
