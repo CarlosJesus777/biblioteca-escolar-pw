@@ -211,6 +211,12 @@ import ModalBase from '@/components/ui/ModalBase.vue'
 import { apiDelete, apiGet, apiPost, apiPut } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { alertaError, confirmarAccion, toastExito } from '@/utils/alerts'
+import {
+  esIsbnValido,
+  esNombreAutor,
+  esNombreCatalogo,
+  esSoloLetrasLugar,
+} from '@/utils/validators'
 
 const auth = useAuthStore()
 const puedeEditar = computed(() => auth.tieneRol(['Administrador', 'Bibliotecario']))
@@ -468,6 +474,16 @@ function toggleAutor(id) {
 function validarLibro() {
   limpiarErrores(erroresLibro)
   if (!formLibro.titulo) erroresLibro.titulo = 'El título es obligatorio.'
+  else if (formLibro.titulo.length > 180) erroresLibro.titulo = 'El título no puede superar 180 caracteres.'
+  if (formLibro.isbn && !esIsbnValido(formLibro.isbn)) {
+    erroresLibro.isbn = 'Ingresa un ISBN válido de 10 o 13 dígitos (solo números, guiones o X final).'
+  }
+  if (formLibro.anio_publicacion !== '' && formLibro.anio_publicacion !== null) {
+    const anio = Number(formLibro.anio_publicacion)
+    if (!Number.isInteger(anio) || anio < 1000 || anio > 2100) {
+      erroresLibro.anio_publicacion = 'El año de publicación debe estar entre 1000 y 2100.'
+    }
+  }
   if (!formLibro.id_editorial) erroresLibro.id_editorial = 'Selecciona una editorial.'
   if (!formLibro.id_categoria) erroresLibro.id_categoria = 'Selecciona una categoría.'
   if (formLibro.autores_ids.length === 0) erroresLibro.autores_ids = 'Selecciona al menos un autor.'
@@ -536,8 +552,28 @@ function editarSimple(tipo, fila) {
 
 function validarSimple() {
   limpiarErrores(erroresSimple)
-  if (!formSimple.nombre) erroresSimple.nombre = 'El nombre es obligatorio.'
-  return !erroresSimple.nombre
+  if (!formSimple.nombre) {
+    erroresSimple.nombre = 'El nombre es obligatorio.'
+  } else if (tipoSimple.value === 'autores' && !esNombreAutor(formSimple.nombre)) {
+    erroresSimple.nombre = 'El nombre del autor solo puede contener letras, espacios y punto para iniciales.'
+  } else if (tipoSimple.value !== 'autores' && !esNombreCatalogo(formSimple.nombre)) {
+    erroresSimple.nombre = 'El nombre debe incluir letras y no puede ser solo números.'
+  }
+
+  if (tipoSimple.value === 'autores') {
+    if (formSimple.apellido && !esNombreAutor(formSimple.apellido)) {
+      erroresSimple.apellido = 'El apellido del autor solo puede contener letras y espacios (sin números).'
+    }
+    if (formSimple.nacionalidad && !esSoloLetrasLugar(formSimple.nacionalidad)) {
+      erroresSimple.nacionalidad = 'La nacionalidad solo puede contener letras y espacios (sin números).'
+    }
+  }
+
+  if (tipoSimple.value === 'editoriales' && formSimple.pais && !esSoloLetrasLugar(formSimple.pais)) {
+    erroresSimple.pais = 'El país solo puede contener letras y espacios (sin números).'
+  }
+
+  return !Object.values(erroresSimple).some(Boolean)
 }
 
 function cuerpoSimple() {
@@ -552,7 +588,7 @@ function cuerpoSimple() {
 
 async function guardarSimple() {
   if (!validarSimple()) {
-    await alertaError('El nombre es obligatorio.', 'Datos incompletos')
+    await alertaError('Revisa los campos marcados.', 'Datos inválidos')
     return
   }
   guardando.value = true

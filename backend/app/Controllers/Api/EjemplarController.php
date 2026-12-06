@@ -157,6 +157,8 @@ class EjemplarController extends BaseApiController
             $errores['codigo_inventario'] = 'El código de inventario es obligatorio.';
         } elseif (mb_strlen($codigo) > 40) {
             $errores['codigo_inventario'] = 'El código de inventario no puede superar 40 caracteres.';
+        } elseif (preg_match('/^[A-Za-z0-9-]+$/', $codigo) !== 1) {
+            $errores['codigo_inventario'] = 'El código de inventario solo puede contener letras, números y guiones (sin espacios).';
         } else {
             $duplicado = model(EjemplarModel::class)->where('codigo_inventario', $codigo);
             if ($exceptoId !== null) {

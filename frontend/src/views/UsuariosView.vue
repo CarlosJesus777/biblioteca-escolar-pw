@@ -98,7 +98,16 @@
           </div>
           <div class="col-md-5 mb-3">
             <label class="form-label" for="lector-telefono">Teléfono</label>
-            <input id="lector-telefono" v-model.trim="form.telefono" class="form-control" :class="{ 'is-invalid': errores.telefono }" />
+            <input
+              id="lector-telefono"
+              v-model.trim="form.telefono"
+              type="tel"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="10 dígitos"
+              class="form-control"
+              :class="{ 'is-invalid': errores.telefono }"
+            />
             <div v-if="errores.telefono" class="invalid-feedback d-block">{{ errores.telefono }}</div>
           </div>
         </div>
@@ -140,6 +149,12 @@ import { apiGet, apiPatch, apiPost, apiPut } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { alertaError, confirmarAccion, toastExito } from '@/utils/alerts'
 import { formatFecha, formatMXN } from '@/utils/formatters'
+import {
+  esCodigoAlfanumerico,
+  esCorreoValido,
+  esNombrePersona,
+  esTelefono10,
+} from '@/utils/validators'
 
 const auth = useAuthStore()
 const puedeGestionar = computed(() => auth.tieneRol(['Administrador', 'Bibliotecario']))
@@ -258,9 +273,34 @@ function editar(fila) {
 
 function validar() {
   limpiarErrores()
-  if (!form.nombre) errores.nombre = 'El nombre es obligatorio.'
-  if (!form.apellido_paterno) errores.apellido_paterno = 'El apellido paterno es obligatorio.'
-  if (!form.correo) errores.correo = 'El correo electrónico es obligatorio.'
+  if (form.numero_control) {
+    if (form.numero_control.length > 30) {
+      errores.numero_control = 'El número de control no puede superar 30 caracteres.'
+    } else if (!esCodigoAlfanumerico(form.numero_control)) {
+      errores.numero_control = 'El número de control solo puede contener letras, números y guiones (sin espacios).'
+    }
+  }
+  if (!form.nombre) {
+    errores.nombre = 'El nombre es obligatorio.'
+  } else if (!esNombrePersona(form.nombre)) {
+    errores.nombre = 'El nombre solo puede contener letras y espacios (sin números).'
+  }
+  if (!form.apellido_paterno) {
+    errores.apellido_paterno = 'El apellido paterno es obligatorio.'
+  } else if (!esNombrePersona(form.apellido_paterno)) {
+    errores.apellido_paterno = 'El apellido paterno solo puede contener letras y espacios (sin números).'
+  }
+  if (form.apellido_materno && !esNombrePersona(form.apellido_materno)) {
+    errores.apellido_materno = 'El apellido materno solo puede contener letras y espacios (sin números).'
+  }
+  if (!form.correo) {
+    errores.correo = 'El correo electrónico es obligatorio.'
+  } else if (!esCorreoValido(form.correo)) {
+    errores.correo = 'Ingresa un correo electrónico válido.'
+  }
+  if (form.telefono && !esTelefono10(form.telefono)) {
+    errores.telefono = 'El teléfono debe tener exactamente 10 dígitos numéricos.'
+  }
   if (!form.id_tipo_usuario) errores.id_tipo_usuario = 'Selecciona un tipo de usuario.'
   return !Object.values(errores).some(Boolean)
 }

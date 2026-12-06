@@ -118,6 +118,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { alertaError, confirmarAccion, toastExito } from '@/utils/alerts'
 import { formatFecha } from '@/utils/formatters'
+import { esCodigoAlfanumerico } from '@/utils/validators'
 
 const auth = useAuthStore()
 const puedeEditar = computed(() => auth.tieneRol(['Administrador', 'Bibliotecario']))
@@ -247,7 +248,13 @@ function editar(fila) {
 
 function validar() {
   limpiarErrores()
-  if (!form.codigo_inventario) errores.codigo_inventario = 'El código de inventario es obligatorio.'
+  if (!form.codigo_inventario) {
+    errores.codigo_inventario = 'El código de inventario es obligatorio.'
+  } else if (form.codigo_inventario.length > 40) {
+    errores.codigo_inventario = 'El código de inventario no puede superar 40 caracteres.'
+  } else if (!esCodigoAlfanumerico(form.codigo_inventario)) {
+    errores.codigo_inventario = 'El código solo puede contener letras, números y guiones (sin espacios).'
+  }
   if (!form.id_libro) errores.id_libro = 'Selecciona un libro.'
   if (!form.id_estado) errores.id_estado = 'Selecciona un estado.'
   return !Object.values(errores).some(Boolean)

@@ -261,10 +261,19 @@ class CatalogoController extends BaseApiController
             $errores['nombre'] = 'El nombre del autor es obligatorio.';
         } elseif (mb_strlen($nombre) > 80) {
             $errores['nombre'] = 'El nombre no puede superar 80 caracteres.';
+        } elseif (! $this->esTextoValido($nombre, "/^[\p{L}\s.'-]+$/u")) {
+            $errores['nombre'] = 'El nombre del autor solo puede contener letras, espacios y punto para iniciales.';
         }
 
         $apellido = $this->opcional($input['apellido'] ?? null, 100, 'apellido', 'El apellido no puede superar 100 caracteres.', $errores);
+        if ($apellido !== null && ! isset($errores['apellido']) && ! $this->esTextoValido($apellido, "/^[\p{L}\s.'-]+$/u")) {
+            $errores['apellido'] = 'El apellido del autor solo puede contener letras y espacios (sin números).';
+        }
+
         $nacionalidad = $this->opcional($input['nacionalidad'] ?? null, 60, 'nacionalidad', 'La nacionalidad no puede superar 60 caracteres.', $errores);
+        if ($nacionalidad !== null && ! isset($errores['nacionalidad']) && ! $this->esTextoValido($nacionalidad, "/^[\p{L}\s-]+$/u")) {
+            $errores['nacionalidad'] = 'La nacionalidad solo puede contener letras y espacios (sin números).';
+        }
 
         if ($errores !== []) {
             return $this->validationError($errores);
@@ -290,9 +299,15 @@ class CatalogoController extends BaseApiController
             $errores['nombre'] = 'El nombre de la editorial es obligatorio.';
         } elseif (mb_strlen($nombre) > 100) {
             $errores['nombre'] = 'El nombre no puede superar 100 caracteres.';
+        } elseif (! $this->esTextoValido($nombre, "/^[\p{L}\p{N}\s.'&-]+$/u")) {
+            $errores['nombre'] = 'El nombre de la editorial debe incluir letras y no puede ser solo números.';
         }
 
         $pais = $this->opcional($input['pais'] ?? null, 60, 'pais', 'El país no puede superar 60 caracteres.', $errores);
+        if ($pais !== null && ! isset($errores['pais']) && ! $this->esTextoValido($pais, "/^[\p{L}\s-]+$/u")) {
+            $errores['pais'] = 'El país solo puede contener letras y espacios (sin números).';
+        }
+
         if ($errores !== []) {
             return $this->validationError($errores);
         }
@@ -313,6 +328,8 @@ class CatalogoController extends BaseApiController
             $errores['nombre'] = 'El nombre de la categoría es obligatorio.';
         } elseif (mb_strlen($nombre) > 100) {
             $errores['nombre'] = 'El nombre no puede superar 100 caracteres.';
+        } elseif (! $this->esTextoValido($nombre, "/^[\p{L}\p{N}\s.'&-]+$/u")) {
+            $errores['nombre'] = 'El nombre de la categoría debe incluir letras y no puede ser solo números.';
         }
 
         $descripcion = $this->opcional($input['descripcion'] ?? null, 200, 'descripcion', 'La descripción no puede superar 200 caracteres.', $errores);
@@ -321,6 +338,11 @@ class CatalogoController extends BaseApiController
         }
 
         return ['nombre' => $nombre, 'descripcion' => $descripcion];
+    }
+
+    private function esTextoValido(string $valor, string $patron): bool
+    {
+        return preg_match($patron, $valor) === 1 && preg_match('/\p{L}/u', $valor) === 1;
     }
 
     /**

@@ -165,6 +165,8 @@ class UsuarioController extends BaseApiController
             $errores['nombre'] = 'El nombre es obligatorio.';
         } elseif (mb_strlen($nombre) > 80) {
             $errores['nombre'] = 'El nombre no puede superar 80 caracteres.';
+        } elseif (! $this->esNombrePersona($nombre)) {
+            $errores['nombre'] = 'El nombre solo puede contener letras y espacios (sin números ni símbolos).';
         }
 
         $apellidoPaterno = trim((string) ($input['apellido_paterno'] ?? ''));
@@ -172,10 +174,19 @@ class UsuarioController extends BaseApiController
             $errores['apellido_paterno'] = 'El apellido paterno es obligatorio.';
         } elseif (mb_strlen($apellidoPaterno) > 60) {
             $errores['apellido_paterno'] = 'El apellido paterno no puede superar 60 caracteres.';
+        } elseif (! $this->esNombrePersona($apellidoPaterno)) {
+            $errores['apellido_paterno'] = 'El apellido paterno solo puede contener letras y espacios (sin números).';
         }
 
         $apellidoMaterno = $this->opcional($input['apellido_materno'] ?? null, 60, 'apellido_materno', 'El apellido materno no puede superar 60 caracteres.', $errores);
-        $telefono        = $this->opcional($input['telefono'] ?? null, 20, 'telefono', 'El teléfono no puede superar 20 caracteres.', $errores);
+        if ($apellidoMaterno !== null && ! isset($errores['apellido_materno']) && ! $this->esNombrePersona($apellidoMaterno)) {
+            $errores['apellido_materno'] = 'El apellido materno solo puede contener letras y espacios (sin números).';
+        }
+
+        $telefono = $this->opcional($input['telefono'] ?? null, 20, 'telefono', 'El teléfono no puede superar 20 caracteres.', $errores);
+        if ($telefono !== null && ! isset($errores['telefono']) && preg_match('/^\d{10}$/', $telefono) !== 1) {
+            $errores['telefono'] = 'El teléfono debe tener exactamente 10 dígitos numéricos.';
+        }
 
         $correo = trim((string) ($input['correo'] ?? ''));
         if ($correo === '') {
@@ -189,6 +200,8 @@ class UsuarioController extends BaseApiController
             $numero = null;
         } elseif (mb_strlen($numero) > 30) {
             $errores['numero_control'] = 'El número de control no puede superar 30 caracteres.';
+        } elseif (preg_match('/^[A-Za-z0-9-]+$/', $numero) !== 1) {
+            $errores['numero_control'] = 'El número de control solo puede contener letras, números y guiones (sin espacios).';
         } else {
             $duplicado = model(UsuarioModel::class)->where('numero_control', $numero);
             if ($exceptoId !== null) {
@@ -234,5 +247,10 @@ class UsuarioController extends BaseApiController
         }
 
         return $texto;
+    }
+
+    private function esNombrePersona(string $valor): bool
+    {
+        return preg_match("/^[\p{L}\s'-]+$/u", $valor) === 1 && preg_match('/\p{L}/u', $valor) === 1;
     }
 }

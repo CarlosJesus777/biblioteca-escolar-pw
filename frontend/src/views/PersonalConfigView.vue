@@ -77,7 +77,8 @@
           </div>
           <div class="col-md-4 mb-3">
             <label class="form-label" for="emp-materno">Apellido materno</label>
-            <input id="emp-materno" v-model.trim="formEmpleado.apellido_materno" class="form-control" />
+            <input id="emp-materno" v-model.trim="formEmpleado.apellido_materno" class="form-control" :class="{ 'is-invalid': erroresEmpleado.apellido_materno }" />
+            <div v-if="erroresEmpleado.apellido_materno" class="invalid-feedback d-block">{{ erroresEmpleado.apellido_materno }}</div>
           </div>
         </div>
         <div class="row">
@@ -163,6 +164,11 @@ import { apiGet, apiPatch, apiPost, apiPut } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { alertaError, confirmarAccion, toastExito } from '@/utils/alerts'
 import { formatMXN } from '@/utils/formatters'
+import {
+  esCorreoValido,
+  esNombrePersona,
+  esUsuarioValido,
+} from '@/utils/validators'
 
 const auth = useAuthStore()
 const tab = ref('empleados')
@@ -191,6 +197,7 @@ const formEmpleado = reactive({
 const erroresEmpleado = reactive({
   nombre: '',
   apellido_paterno: '',
+  apellido_materno: '',
   correo: '',
   usuario: '',
   contrasena: '',
@@ -299,10 +306,29 @@ function abrirEmpleado(fila = null) {
 
 function validarEmpleado() {
   limpiar(erroresEmpleado)
-  if (!formEmpleado.nombre) erroresEmpleado.nombre = 'El nombre es obligatorio.'
-  if (!formEmpleado.apellido_paterno) erroresEmpleado.apellido_paterno = 'El apellido paterno es obligatorio.'
-  if (!formEmpleado.correo) erroresEmpleado.correo = 'El correo es obligatorio.'
-  if (!formEmpleado.usuario) erroresEmpleado.usuario = 'El usuario es obligatorio.'
+  if (!formEmpleado.nombre) {
+    erroresEmpleado.nombre = 'El nombre es obligatorio.'
+  } else if (!esNombrePersona(formEmpleado.nombre)) {
+    erroresEmpleado.nombre = 'El nombre solo puede contener letras y espacios (sin números).'
+  }
+  if (!formEmpleado.apellido_paterno) {
+    erroresEmpleado.apellido_paterno = 'El apellido paterno es obligatorio.'
+  } else if (!esNombrePersona(formEmpleado.apellido_paterno)) {
+    erroresEmpleado.apellido_paterno = 'El apellido paterno solo puede contener letras y espacios (sin números).'
+  }
+  if (formEmpleado.apellido_materno && !esNombrePersona(formEmpleado.apellido_materno)) {
+    erroresEmpleado.apellido_materno = 'El apellido materno solo puede contener letras y espacios (sin números).'
+  }
+  if (!formEmpleado.correo) {
+    erroresEmpleado.correo = 'El correo es obligatorio.'
+  } else if (!esCorreoValido(formEmpleado.correo)) {
+    erroresEmpleado.correo = 'Ingresa un correo electrónico válido.'
+  }
+  if (!formEmpleado.usuario) {
+    erroresEmpleado.usuario = 'El usuario es obligatorio.'
+  } else if (!esUsuarioValido(formEmpleado.usuario)) {
+    erroresEmpleado.usuario = 'El usuario debe tener entre 3 y 50 caracteres (solo letras, números, punto, guion y guion bajo).'
+  }
   if (!formEmpleado.id) {
     if (!formEmpleado.contrasena) erroresEmpleado.contrasena = 'La contraseña es obligatoria.'
     else if (formEmpleado.contrasena.trim().length < 6) erroresEmpleado.contrasena = 'La contraseña debe tener al menos 6 caracteres.'

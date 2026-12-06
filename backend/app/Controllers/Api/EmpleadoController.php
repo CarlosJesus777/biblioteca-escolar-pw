@@ -167,6 +167,8 @@ class EmpleadoController extends BaseApiController
             $errores['nombre'] = 'El nombre es obligatorio.';
         } elseif (mb_strlen($nombre) > 80) {
             $errores['nombre'] = 'El nombre no puede superar 80 caracteres.';
+        } elseif (! $this->esNombrePersona($nombre)) {
+            $errores['nombre'] = 'El nombre solo puede contener letras y espacios (sin números ni símbolos).';
         }
 
         $apellidoPaterno = trim((string) ($input['apellido_paterno'] ?? ''));
@@ -174,6 +176,8 @@ class EmpleadoController extends BaseApiController
             $errores['apellido_paterno'] = 'El apellido paterno es obligatorio.';
         } elseif (mb_strlen($apellidoPaterno) > 60) {
             $errores['apellido_paterno'] = 'El apellido paterno no puede superar 60 caracteres.';
+        } elseif (! $this->esNombrePersona($apellidoPaterno)) {
+            $errores['apellido_paterno'] = 'El apellido paterno solo puede contener letras y espacios (sin números).';
         }
 
         $apellidoMaterno = trim((string) ($input['apellido_materno'] ?? ''));
@@ -181,6 +185,8 @@ class EmpleadoController extends BaseApiController
             $apellidoMaterno = null;
         } elseif (mb_strlen($apellidoMaterno) > 60) {
             $errores['apellido_materno'] = 'El apellido materno no puede superar 60 caracteres.';
+        } elseif (! $this->esNombrePersona($apellidoMaterno)) {
+            $errores['apellido_materno'] = 'El apellido materno solo puede contener letras y espacios (sin números).';
         }
 
         $correo = trim((string) ($input['correo'] ?? ''));
@@ -195,6 +201,8 @@ class EmpleadoController extends BaseApiController
             $errores['usuario'] = 'El usuario es obligatorio.';
         } elseif (mb_strlen($usuario) > 50) {
             $errores['usuario'] = 'El usuario no puede superar 50 caracteres.';
+        } elseif (preg_match('/^[A-Za-z0-9._-]{3,50}$/', $usuario) !== 1) {
+            $errores['usuario'] = 'El usuario debe tener entre 3 y 50 caracteres (solo letras, números, punto, guion y guion bajo, sin espacios).';
         } elseif ($this->ocupado('usuario', $usuario, $exceptoId)) {
             $errores['usuario'] = 'Ya existe un empleado con ese usuario.';
         }
@@ -241,5 +249,10 @@ class EmpleadoController extends BaseApiController
         }
 
         return $consulta->countAllResults() > 0;
+    }
+
+    private function esNombrePersona(string $valor): bool
+    {
+        return preg_match("/^[\p{L}\s'-]+$/u", $valor) === 1 && preg_match('/\p{L}/u', $valor) === 1;
     }
 }

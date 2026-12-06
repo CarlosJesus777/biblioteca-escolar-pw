@@ -147,6 +147,8 @@ class LibroController extends BaseApiController
             $isbn = null;
         } elseif (mb_strlen($isbn) > 30) {
             $errores['isbn'] = 'El ISBN no puede superar 30 caracteres.';
+        } elseif (! $this->esIsbnValido($isbn)) {
+            $errores['isbn'] = 'Ingresa un ISBN válido de 10 o 13 dígitos (solo números, guiones o X final).';
         } else {
             $duplicado = model(LibroModel::class)->where('isbn', $isbn);
             if ($exceptoId !== null) {
@@ -229,5 +231,16 @@ class LibroController extends BaseApiController
         }
 
         return array_values($ids);
+    }
+
+    private function esIsbnValido(string $isbn): bool
+    {
+        if (preg_match('/^[\d\s-]*[\dXx]$/', $isbn) !== 1) {
+            return false;
+        }
+
+        $limpio = preg_replace('/[\s-]+/', '', $isbn) ?? '';
+
+        return preg_match('/^(?:\d{9}[\dXx]|\d{13})$/', $limpio) === 1;
     }
 }
